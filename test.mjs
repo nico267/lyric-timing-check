@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const blocks=fs.readFileSync(new URL('index.html',import.meta.url),'utf8').split('<script>').slice(1).map(s=>s.split('</script>')[0])
+blocks.forEach(s=>new Function(s))
+const {parseLyrics,output,stamp}=new Function(blocks[0]+';return {parseLyrics,output,stamp}')()
+const d=parseLyrics('[ar:Example]\n[00:01.2][00:10.50]Hello\n[00:05.123]Goodbye\n[00:06.00]',200)
+assert.deepEqual(d.cues.map(r=>[r.start,r.end]),[[1400,5323],[5323,6200],[10700,14700]])
+assert.equal(stamp(3723456,true),'01:02:03,456')
+assert.equal(parseLyrics('[00:01]one\n[00:01]two').cues[0].text,'one / two')
+assert.equal(parseLyrics('[offset:+100]\n[00:01]test').cues[0].start,900)
+assert.equal(parseLyrics('[00:60]invalid').cues.length,0)
+assert.equal(parseLyrics('[00:10]x',0,9000).cues.length,0)
+assert.equal(output(parseLyrics('[00:01]text',-1500,1800),true),'1\n00:00:00,000 --> 00:00:01,800\ntext\n')
+assert.deepEqual(parseLyrics(output(d,false)).cues.map(r=>r.start),[1400,5323,10700])
+console.log('Timing and export checks passed')
